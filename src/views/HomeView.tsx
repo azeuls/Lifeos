@@ -13,6 +13,7 @@ import { lastNDays, heldOnDay, overallConsistency } from '../lib/streaks';
 import { PROCEDURES, proceduresForDomain } from '../lib/procedures';
 import CircleVisualization from '../components/CircleVisualization';
 import CheckInPanel from '../components/CheckInPanel';
+import QuickStart from '../components/QuickStart';
 
 type Props = {
   state: AppState;
@@ -176,6 +177,8 @@ export default function HomeView({
           <Play size={14} className="text-stone-500 shrink-0" />
         </button>
       )}
+
+      <QuickStart todayState={todayState} onRun={runProc} />
 
       <div className="flex items-center justify-between px-5 pt-4 pb-2 text-[10px] tracking-[0.3em] text-stone-600">
         <span>§01 — DAILY STATE</span>

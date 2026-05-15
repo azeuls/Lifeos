@@ -76,6 +76,67 @@ export const PROCEDURES: Procedure[] = [
     ],
   },
   {
+    id: 'house.bathroom-reset',
+    domainId: 'house',
+    label: 'BATHROOM RESET',
+    estimate: '8 min',
+    why: 'Bathroom drift is rapid. A weekly reset stops the spiral.',
+    steps: [
+      { text: 'Bin: tie off, leave by the door.' },
+      { text: 'Surfaces clear.', detail: 'Mugs, packaging, hair grips, anything not bathroom kit.' },
+      { text: 'Spray basin + bath. Leave 60 seconds.' },
+      { text: 'Wipe basin, tap, mirror.' },
+      { text: 'Wipe the bath.' },
+      { text: 'Toilet: cleaner in the bowl, brush, lid down.' },
+      { text: 'Floor — quick mop or wet wipe.', detail: 'Most bathrooms only need the corner by the toilet.' },
+      { text: 'Bin out, fresh liner in.' },
+    ],
+  },
+  {
+    id: 'house.bedroom-reset',
+    domainId: 'house',
+    label: 'BEDROOM RESET',
+    estimate: '5 min',
+    why: 'A made bed in a cleared room measurably improves sleep onset.',
+    steps: [
+      { text: 'Make the bed. All of it.', detail: 'Pillows arranged. Duvet straight.' },
+      { text: 'Dirty clothes in the basket.', detail: 'Floor, chair, end of the bed. All of it.' },
+      { text: 'Clean clothes folded or hung.' },
+      { text: 'Bedside + dresser surfaces clear and wiped.' },
+      { text: 'Open the window for 2 minutes.', detail: 'Fresh air resets the room. Worth it even in winter.' },
+    ],
+  },
+  {
+    id: 'house.desk-reset',
+    domainId: 'house',
+    label: 'DESK RESET',
+    estimate: '3 min',
+    why: 'Cluttered surface, cluttered work. 3 min before any work block.',
+    steps: [
+      { text: 'Anything not desk-work off the desk.', detail: 'Cups, plates, post, clothes.' },
+      { text: 'Wipe the surface.' },
+      { text: 'One notebook + one pen visible.' },
+      { text: 'Laptop on charge.' },
+      { text: 'Glass of water down.' },
+    ],
+  },
+  {
+    id: 'body.shower',
+    domainId: 'body',
+    label: 'SHOWER',
+    estimate: '10 min',
+    why: 'When the brain says "later" — pre-committed sequence overrides the no.',
+    steps: [
+      { text: 'Set a 10-minute timer.' },
+      { text: 'Towel + clean clothes in the bathroom now.', detail: 'Before you start.' },
+      { text: 'Strip and step in.', detail: 'Do not think about it. The thinking is the trap.' },
+      { text: 'Warm water, top to toe.' },
+      { text: 'Soap once. Shampoo once.', detail: 'No optimisation. No "while I am here".' },
+      { text: 'Out. Dry off. Clean clothes on.' },
+      { text: 'Note the time you finished.', detail: 'You did the hard thing.' },
+    ],
+  },
+  {
     id: 'body.proper-meal',
     domainId: 'body',
     label: 'PROPER MEAL',
@@ -227,3 +288,21 @@ export const PROCEDURES: Procedure[] = [
 
 export const proceduresForDomain = (domainId: string): Procedure[] =>
   PROCEDURES.filter((p) => p.domainId === domainId);
+
+export const QUICK_START_IDS: string[] = [
+  'house.kitchen-reset',
+  'house.tidy-15',
+  'house.bathroom-reset',
+  'house.bedroom-reset',
+  'house.desk-reset',
+  'body.shower',
+  'house.bins',
+  'house.laundry',
+  'sleep.wind-down',
+  'core.urge',
+];
+
+export const quickStartProcedures = (): Procedure[] =>
+  QUICK_START_IDS
+    .map((id) => PROCEDURES.find((p) => p.id === id))
+    .filter((p): p is Procedure => p != null);
