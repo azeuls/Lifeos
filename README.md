@@ -15,6 +15,17 @@ npm run build     # production build → dist/
 npm run preview   # serve the production build
 ```
 
+## Hosted build
+
+Auto-deployed to GitHub Pages on every push to `main` or
+`claude/implement-codex-iEtkh`. URL: `https://azeuls.github.io/Lifeos/`.
+
+**One-time setup (must be done in repo settings):**
+Settings → Pages → **Source: GitHub Actions**. After that, push triggers
+build + deploy via `.github/workflows/deploy.yml`. Watch progress in the
+**Actions** tab. Install on iPhone: open the URL in Safari → Share → Add
+to Home Screen.
+
 ## Stack
 
 Vite + React + TypeScript + Tailwind. PWA via `vite-plugin-pwa` (service worker, manifest, installable to iOS / Android home screen). State persisted to `localStorage` under `circle:v1:*`.
