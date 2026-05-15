@@ -96,6 +96,78 @@ export default function ManualView({ onBack }: Props) {
           </ul>
         </ManualSection>
 
+        <ManualSection num="07" title="MECHANISM">
+          <p className="text-stone-300 font-sans text-sm leading-relaxed mb-4">
+            The system is shaped against how human brains actually behave under load. Each
+            mechanic exists for a reason.
+          </p>
+          <ul className="space-y-3 font-sans text-sm text-stone-300">
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">ANCHORS</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                Implementation intentions (Gollwitzer). &quot;After X, I run Y&quot; raises
+                follow-through 2–3×. Procedures bind to a time-of-day cue so the choice is
+                pre-made when energy is low.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">SHIELDED STREAKS</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                A streak survives one missed day, breaks on two. Catastrophic loss triggers
+                all-or-nothing thinking — the doorway to relapse. One miss is noise. Two is
+                pattern. The shield buys the recovery system a day.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">HALT CHECK-IN</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                Hungry / Angry / Lonely / Tired — the four states behind most urges. Flag them
+                early; the app surfaces the matching procedure. Catching the upstream signal
+                prevents the downstream cascade.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">14-DAY HOLD</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                Consistency compounds; intensity does not. A 50% hold rate over 14 days outranks
+                a perfect day followed by a week off. The headline number is rolling, not daily.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">BDNF WINDOW</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                Sunlight + movement in the first hour after waking spikes BDNF — the molecule
+                that wires new circuits. Morning Launch is timed against this. A habit anchored
+                to morning light becomes durable faster.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">URGE SURFING</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                Marlatt&apos;s wave model. Urges peak around 20 minutes then fall. The protocol
+                puts you somewhere else while the wave passes. You do not need to feel better.
+                You need to stand somewhere else for ten minutes.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">CALM REWARD</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                No confetti, no haptics, no celebration. High-stimulation reward crashes dopamine
+                baseline — the same trap as the addiction itself. Reward here is a quieter
+                screen, a marked day, a longer run. Mundane wins re-build the baseline.
+              </span>
+            </li>
+            <li>
+              <span className="text-amber-200/80 tracking-[0.15em] text-[11px]">66 DAYS</span>
+              <span className="block text-stone-400 mt-1 leading-snug">
+                Lally et al., 2010: median time for a new behaviour to feel automatic is ~66
+                days. The chart shows the curve. Expect month one to be hard. Month three is
+                where it changes.
+              </span>
+            </li>
+          </ul>
+        </ManualSection>
+
         <div className="mt-12 text-center text-[10px] tracking-[0.3em] text-stone-600">
           END OF MANUAL. RETURN TO OPERATIONS.
         </div>

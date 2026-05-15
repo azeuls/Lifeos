@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { storage } from './lib/storage';
 import { todayKey } from './lib/time';
-import type { ActiveProc, AppState, DomainEntry } from './lib/state';
+import type { ActiveProc, AppState, CheckIn, DomainEntry } from './lib/state';
 import { defaultState } from './lib/state';
 import type { Domain } from './lib/domains';
 import { ALL_DOMAINS } from './lib/domains';
@@ -34,7 +34,9 @@ export default function App() {
       try {
         const stored = await storage.get(STORAGE_KEY);
         if (stored?.value) {
-          setState(JSON.parse(stored.value) as AppState);
+          const parsed = JSON.parse(stored.value) as AppState;
+          if (!parsed.checkIns) parsed.checkIns = {};
+          setState(parsed);
         } else {
           setState(defaultState());
         }
@@ -117,6 +119,14 @@ export default function App() {
     setView('home');
   };
 
+  const saveCheckIn = (next: CheckIn) => {
+    if (!state) return;
+    void save({
+      ...state,
+      checkIns: { ...state.checkIns, [today]: next },
+    });
+  };
+
   const resumeActive = () => {
     if (!state?.active) return;
     const proc = PROCEDURES.find((p) => p.id === state.active!.procId);
@@ -185,6 +195,7 @@ export default function App() {
           }}
           onResumeActive={resumeActive}
           onStartProcedure={(_d, procId) => startProcedure(procId)}
+          onSaveCheckIn={saveCheckIn}
           onSettings={() => setView('settings')}
           onCrisis={() => setView('crisis')}
           onManual={() => setView('manual')}

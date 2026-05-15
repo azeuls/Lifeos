@@ -1,5 +1,5 @@
-import { Settings, ChevronRight, Play } from 'lucide-react';
-import type { AppState, DayState, Meeting } from '../lib/state';
+import { Settings, ChevronRight, Play, Check } from 'lucide-react';
+import type { AppState, CheckIn, DayState, Meeting } from '../lib/state';
 import type { Domain } from '../lib/domains';
 import {
   ALL_DOMAINS,
@@ -8,10 +8,11 @@ import {
   MIDDLE_DOMAINS,
   OUTER_DOMAINS,
 } from '../lib/domains';
-import { formatShortCountdown } from '../lib/time';
-import { lastNDays, heldOnDay } from '../lib/streaks';
-import { proceduresForDomain } from '../lib/procedures';
+import { formatShortCountdown, todayKey } from '../lib/time';
+import { lastNDays, heldOnDay, overallConsistency } from '../lib/streaks';
+import { PROCEDURES, proceduresForDomain } from '../lib/procedures';
 import CircleVisualization from '../components/CircleVisualization';
+import CheckInPanel from '../components/CheckInPanel';
 
 type Props = {
   state: AppState;
@@ -22,6 +23,7 @@ type Props = {
   onDomainTap: (d: Domain) => void;
   onResumeActive: () => void;
   onStartProcedure: (domain: Domain, procId: string) => void;
+  onSaveCheckIn: (next: CheckIn) => void;
   onSettings: () => void;
   onCrisis: () => void;
   onManual: () => void;
@@ -43,6 +45,7 @@ export default function HomeView({
   onDomainTap,
   onResumeActive,
   onStartProcedure,
+  onSaveCheckIn,
   onSettings,
   onCrisis,
   onManual,
@@ -52,13 +55,39 @@ export default function HomeView({
     .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })
     .toUpperCase()
     .replace(/\s/g, '-');
-  const doneCount = ALL_DOMAINS.filter((d) => todayState[d.id]?.done).length;
+
+  const today = todayKey();
+  const checkIn = state.checkIns?.[today];
+
+  const consistency = overallConsistency(
+    state.history,
+    ALL_DOMAINS.filter((d) => d.id !== 'business').map((d) => d.id),
+  );
 
   const nextDomain = RING_ORDER.find((d) => !todayState[d.id]?.done);
-  const nextProc = nextDomain ? proceduresForDomain(nextDomain.id)[0] : undefined;
+
+  const rhythm = PROCEDURES.filter((p) => p.anchorHour != null)
+    .map((p) => {
+      const domain = ALL_DOMAINS.find((d) => d.id === p.domainId)!;
+      const held = !!todayState[domain.id]?.done;
+      return { proc: p, domain, held };
+    })
+    .sort((a, b) => (a.proc.anchorHour ?? 0) - (b.proc.anchorHour ?? 0));
+
+  const currentHour = now.getHours();
+  const dueNow = rhythm.find(
+    (r) => !r.held && r.proc.anchorHour != null && Math.abs(currentHour - r.proc.anchorHour) <= 1,
+  );
 
   const days = lastNDays(7, now);
   const stripDomains = [CORE_DOMAIN, ...INNER_DOMAINS, ...MIDDLE_DOMAINS];
+
+  const runProc = (procId: string) => {
+    const proc = PROCEDURES.find((p) => p.id === procId);
+    if (!proc) return;
+    const domain = ALL_DOMAINS.find((d) => d.id === proc.domainId);
+    if (domain) onStartProcedure(domain, procId);
+  };
 
   return (
     <div className="min-h-[100dvh] flex flex-col">
@@ -82,12 +111,18 @@ export default function HomeView({
 
       <div className="grid grid-cols-3 border-b border-stone-900/80 text-[10px] tracking-[0.25em]">
         <DataCell label="T+ DAYS" value={String(cleanDays).padStart(3, '0')} />
-        <DataCell label="HELD" value={`${doneCount}/${ALL_DOMAINS.length}`} />
+        <DataCell label="14D HOLD" value={`${consistency}%`} />
         <DataCell
           label="NEXT MTG"
           value={nextMeeting ? formatShortCountdown(nextMeeting.when, now) : '—'}
         />
       </div>
+
+      <CheckInPanel
+        existing={checkIn}
+        onSave={onSaveCheckIn}
+        onRunProcedure={runProc}
+      />
 
       {state.active && (
         <button
@@ -105,19 +140,38 @@ export default function HomeView({
         </button>
       )}
 
-      {nextDomain && nextProc && !state.active && (
+      {dueNow && !state.active && (
         <button
-          onClick={() => onStartProcedure(nextDomain, nextProc.id)}
+          onClick={() => onStartProcedure(dueNow.domain, dueNow.proc.id)}
+          className="w-full px-5 py-3 border-b border-amber-900/40 bg-amber-200/5 hover:bg-amber-200/10 transition flex items-center gap-3 text-left"
+        >
+          <div className="text-[9px] tracking-[0.3em] text-amber-200/80 shrink-0">DUE NOW</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stone-100 text-[12px] tracking-[0.1em] truncate">
+              {dueNow.domain.label} · {dueNow.proc.label}
+            </div>
+            <div className="text-[10px] tracking-[0.2em] text-stone-500">
+              {dueNow.proc.anchor?.toUpperCase()} · {dueNow.proc.estimate.toUpperCase()}
+            </div>
+          </div>
+          <Play size={14} className="text-amber-200 shrink-0" />
+        </button>
+      )}
+
+      {!dueNow && nextDomain && !state.active && (
+        <button
+          onClick={() => {
+            const proc = proceduresForDomain(nextDomain.id)[0];
+            if (proc) onStartProcedure(nextDomain, proc.id);
+          }}
           className="w-full px-5 py-3 border-b border-stone-900/80 hover:bg-stone-900/40 transition flex items-center gap-3 text-left"
         >
           <div className="text-[9px] tracking-[0.3em] text-stone-600 shrink-0">NEXT</div>
-          <div className="flex-1 min-w-0">
-            <div className="text-stone-200 text-[12px] tracking-[0.1em] truncate">
-              {nextDomain.label} · {nextProc.label}
-            </div>
-            <div className="text-[10px] tracking-[0.2em] text-stone-600">
-              {nextProc.estimate.toUpperCase()} · {nextProc.steps.length} STEPS
-            </div>
+          <div className="flex-1 min-w-0 text-stone-200 text-[12px] tracking-[0.1em] truncate">
+            {nextDomain.label}
+            {proceduresForDomain(nextDomain.id)[0] && (
+              <> · {proceduresForDomain(nextDomain.id)[0].label}</>
+            )}
           </div>
           <Play size={14} className="text-stone-500 shrink-0" />
         </button>
@@ -128,7 +182,7 @@ export default function HomeView({
         <span className="text-stone-700">TAP TO LOG</span>
       </div>
 
-      <div className="flex-1 flex items-center justify-center px-4 py-2 min-h-[300px]">
+      <div className="flex items-center justify-center px-4 py-2 min-h-[280px]">
         <CircleVisualization
           todayState={todayState}
           cleanDays={cleanDays}
@@ -140,10 +194,62 @@ export default function HomeView({
         />
       </div>
 
+      <div className="px-5 pt-3 pb-3 border-t border-stone-900/80">
+        <div className="flex items-center justify-between mb-3 text-[10px] tracking-[0.3em] text-stone-600">
+          <span>§02 — TODAY&apos;S RHYTHM</span>
+          <span className="text-stone-700">ANCHORED</span>
+        </div>
+        <div className="space-y-1.5">
+          {rhythm.map(({ proc, domain, held }) => {
+            const past = (proc.anchorHour ?? 0) < currentHour - 1;
+            const isPending = !held && past;
+            return (
+              <button
+                key={proc.id}
+                onClick={() => onStartProcedure(domain, proc.id)}
+                disabled={held}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-sm border text-left transition ${
+                  held
+                    ? 'border-stone-900 bg-stone-950/40 opacity-50'
+                    : isPending
+                    ? 'border-amber-900/40 bg-stone-900/40 hover:bg-stone-900'
+                    : 'border-stone-800 bg-stone-900/30 hover:bg-stone-900'
+                }`}
+              >
+                <span className="text-[10px] tracking-[0.2em] text-stone-500 tabular-nums w-10 shrink-0">
+                  {String(proc.anchorHour).padStart(2, '0')}:00
+                </span>
+                <span
+                  className={`shrink-0 w-4 h-4 rounded-full border flex items-center justify-center ${
+                    held
+                      ? 'border-circle-core bg-circle-core/30 text-circle-core'
+                      : 'border-stone-700'
+                  }`}
+                >
+                  {held && <Check size={8} />}
+                </span>
+                <span
+                  className={`flex-1 min-w-0 text-[12px] tracking-[0.05em] truncate ${
+                    held ? 'text-stone-500 line-through' : 'text-stone-200'
+                  }`}
+                >
+                  {proc.label}
+                </span>
+                <span className="text-[9px] tracking-[0.2em] text-stone-600 shrink-0">
+                  {domain.code}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="px-5 pt-3 pb-4 border-t border-stone-900/80">
         <div className="flex items-center justify-between mb-3 text-[10px] tracking-[0.3em] text-stone-600">
-          <span>§02 — 7-DAY RHYTHM</span>
-          <span className="text-stone-700">{days[0].slice(5)} → {days[6].slice(5)}</span>
+          <span>§03 — 7-DAY RHYTHM</span>
+          <span className="text-stone-700">
+            {days[0].slice(5)} → {days[6].slice(5)}
+          </span>
         </div>
         <div className="space-y-1">
           {stripDomains.map((d) => (

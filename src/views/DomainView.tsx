@@ -3,7 +3,7 @@ import { ChevronLeft, Check, Play, ChevronRight } from 'lucide-react';
 import type { Domain } from '../lib/domains';
 import type { ActiveProc, DomainEntry } from '../lib/state';
 import { proceduresForDomain } from '../lib/procedures';
-import { currentStreak } from '../lib/streaks';
+import { streakInfo, consistency } from '../lib/streaks';
 import type { AppState } from '../lib/state';
 
 type Props = {
@@ -36,7 +36,8 @@ export default function DomainView({
   const options = domain.id === 'business' ? backlog : domain.prompts;
   const isDone = !!completed?.done;
   const procs = proceduresForDomain(domain.id);
-  const streak = currentStreak(history, domain.id);
+  const streak = streakInfo(history, domain.id);
+  const consist = consistency(history, domain.id);
   const activeProc = active ? procs.find((p) => p.id === active.procId) : undefined;
 
   return (
@@ -61,20 +62,36 @@ export default function DomainView({
             <div className="text-[9px] tracking-[0.3em] text-stone-600 mb-1">DOMAIN</div>
             <h1 className="text-xl tracking-[0.2em] text-stone-100">{domain.label}</h1>
           </div>
-          {streak > 0 && (
-            <div className="text-right">
-              <div className="text-[9px] tracking-[0.3em] text-stone-600">STREAK</div>
-              <div className="text-stone-200 text-base tracking-[0.1em] tabular-nums">
-                {streak}d
-              </div>
+          <div className="text-right">
+            <div className="text-[9px] tracking-[0.3em] text-stone-600">
+              {streak.atRisk ? 'AT RISK' : streak.protected ? 'SHIELDED' : 'STREAK'}
             </div>
-          )}
+            <div
+              className={`text-base tracking-[0.1em] tabular-nums ${
+                streak.atRisk ? 'text-amber-200' : 'text-stone-200'
+              }`}
+            >
+              {streak.count}d
+            </div>
+            <div className="text-[9px] tracking-[0.2em] text-stone-600 mt-0.5">
+              14d · {consist}%
+            </div>
+          </div>
           {isDone && (
             <span className="text-[10px] tracking-[0.3em] text-circle-core border border-circle-core/40 px-2 py-1">
               HELD
             </span>
           )}
         </div>
+
+        {streak.atRisk && !isDone && (
+          <div className="mb-5 px-4 py-3 border border-amber-900/40 bg-amber-200/5">
+            <div className="text-[9px] tracking-[0.3em] text-amber-200/80 mb-1">SHIELD ACTIVE</div>
+            <div className="text-stone-300 font-sans text-sm leading-snug">
+              Yesterday slipped. One miss is noise; two is pattern. Hold this domain today and the run continues.
+            </div>
+          </div>
+        )}
 
         {activeProc && (
           <button

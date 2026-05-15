@@ -9,6 +9,8 @@ export type Procedure = {
   label: string;
   estimate: string;
   why?: string;
+  anchor?: string;
+  anchorHour?: number;
   steps: ProcStep[];
 };
 
@@ -18,6 +20,8 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'house',
     label: 'KITCHEN RESET',
     estimate: '10 min',
+    anchor: 'After dinner',
+    anchorHour: 20,
     why: 'Start every kitchen task from zero. Surfaces clear, sink empty.',
     steps: [
       { text: 'Clear the counters.', detail: 'Everything off. Mugs, post, packaging, all of it.' },
@@ -35,6 +39,8 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'house',
     label: '15-MIN TIDY',
     estimate: '15 min',
+    anchor: 'Before lunch',
+    anchorHour: 12,
     why: 'Time-boxed. Stops when the timer stops.',
     steps: [
       { text: 'Set a 15-minute timer.', detail: 'Phone, kitchen timer, anything.' },
@@ -74,6 +80,8 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'body',
     label: 'PROPER MEAL',
     estimate: '15 min',
+    anchor: 'Midday',
+    anchorHour: 13,
     why: 'No decision paralysis. Pick one from each row and eat.',
     steps: [
       { text: 'Glass of water first.', detail: 'Down it before you cook.' },
@@ -101,7 +109,9 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'sleep',
     label: 'WIND-DOWN',
     estimate: '20 min',
-    why: 'The half hour before bed is the whole game.',
+    anchor: 'Before bed',
+    anchorHour: 23,
+    why: 'The half hour before bed is the whole game. Sleep is when new circuits consolidate.',
     steps: [
       { text: 'Phone on charge in another room.', detail: 'Or across the bedroom on a high shelf.' },
       { text: 'Big light off. One lamp on.' },
@@ -116,11 +126,14 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'sleep',
     label: 'MORNING LAUNCH',
     estimate: '10 min',
+    anchor: 'On waking',
+    anchorHour: 7,
+    why: 'Sunlight in the first hour anchors circadian rhythm and spikes BDNF. The brain wires new circuits faster after this window.',
     steps: [
       { text: 'Feet on the floor inside 5 minutes of waking.' },
-      { text: 'Curtains open. Daylight on your face.' },
+      { text: 'Curtains open. Daylight on your face.', detail: '10 minutes if you can. This is the BDNF window.' },
       { text: 'Glass of water.' },
-      { text: 'No phone for the first 20 minutes.' },
+      { text: 'No phone for the first 20 minutes.', detail: 'Phone before sunlight raises baseline stress for the whole day.' },
     ],
   },
   {
@@ -169,7 +182,9 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'job',
     label: 'APPLICATION BLOCK',
     estimate: '45 min',
-    why: 'One role, fully tailored, submitted. Better than five half-done.',
+    anchor: 'Morning, after launch',
+    anchorHour: 10,
+    why: 'One role, fully tailored, submitted. Better than five half-done. Cognitive peak is 2-4h after waking.',
     steps: [
       { text: 'Set a 45-minute timer.' },
       { text: 'Pick ONE role from your shortlist.', detail: 'No re-browsing. The list is the list.' },
@@ -197,6 +212,9 @@ export const PROCEDURES: Procedure[] = [
     domainId: 'rgu',
     label: 'STUDY BLOCK',
     estimate: '45 min',
+    anchor: 'Mid-afternoon',
+    anchorHour: 15,
+    why: 'Spaced practice beats massed practice. A 45-min single-task block builds more durable memory than 3 hours of switching.',
     steps: [
       { text: 'Phone in another room.', detail: 'Not face down. Not in pocket. Another room.' },
       { text: 'Open the coursework + your notes.' },

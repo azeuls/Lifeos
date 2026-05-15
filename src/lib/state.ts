@@ -20,6 +20,15 @@ export type ActiveProc = {
   done: Record<number, boolean>;
 };
 
+export type HALT = 'H' | 'A' | 'L' | 'T';
+
+export type CheckIn = {
+  ts: number;
+  halt: HALT[];
+  intention?: string;
+  sleepHours?: number;
+};
+
 export type AppState = {
   cleanDate: string;
   history: Record<string, DayState>;
@@ -27,6 +36,7 @@ export type AppState = {
   meetings: Meeting[];
   sponsor: string;
   active?: ActiveProc;
+  checkIns: Record<string, CheckIn>;
 };
 
 export const defaultState = (): AppState => ({
@@ -41,4 +51,5 @@ export const defaultState = (): AppState => ({
   ],
   meetings: [],
   sponsor: '',
+  checkIns: {},
 });
