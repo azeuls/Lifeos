@@ -1,8 +1,16 @@
-import { Settings } from 'lucide-react';
+import { Settings, ChevronRight, Play } from 'lucide-react';
 import type { AppState, DayState, Meeting } from '../lib/state';
 import type { Domain } from '../lib/domains';
-import { ALL_DOMAINS, CORE_DOMAIN, INNER_DOMAINS, MIDDLE_DOMAINS, OUTER_DOMAINS } from '../lib/domains';
+import {
+  ALL_DOMAINS,
+  CORE_DOMAIN,
+  INNER_DOMAINS,
+  MIDDLE_DOMAINS,
+  OUTER_DOMAINS,
+} from '../lib/domains';
 import { formatShortCountdown } from '../lib/time';
+import { lastNDays, heldOnDay } from '../lib/streaks';
+import { proceduresForDomain } from '../lib/procedures';
 import CircleVisualization from '../components/CircleVisualization';
 
 type Props = {
@@ -12,17 +20,29 @@ type Props = {
   nextMeeting: { when: Date; meeting: Meeting } | null;
   now: Date;
   onDomainTap: (d: Domain) => void;
+  onResumeActive: () => void;
+  onStartProcedure: (domain: Domain, procId: string) => void;
   onSettings: () => void;
   onCrisis: () => void;
   onManual: () => void;
 };
 
+const RING_ORDER: Domain[] = [
+  CORE_DOMAIN,
+  ...INNER_DOMAINS,
+  ...MIDDLE_DOMAINS,
+  ...OUTER_DOMAINS,
+];
+
 export default function HomeView({
+  state,
   todayState,
   cleanDays,
   nextMeeting,
   now,
   onDomainTap,
+  onResumeActive,
+  onStartProcedure,
   onSettings,
   onCrisis,
   onManual,
@@ -34,9 +54,14 @@ export default function HomeView({
     .replace(/\s/g, '-');
   const doneCount = ALL_DOMAINS.filter((d) => todayState[d.id]?.done).length;
 
+  const nextDomain = RING_ORDER.find((d) => !todayState[d.id]?.done);
+  const nextProc = nextDomain ? proceduresForDomain(nextDomain.id)[0] : undefined;
+
+  const days = lastNDays(7, now);
+  const stripDomains = [CORE_DOMAIN, ...INNER_DOMAINS, ...MIDDLE_DOMAINS];
+
   return (
     <div className="min-h-[100dvh] flex flex-col">
-      {/* Header */}
       <header className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-900/80">
         <div className="flex items-center gap-3 text-[10px] tracking-[0.3em] text-stone-500">
           <span className="text-circle-core">CIRCLE</span>
@@ -55,7 +80,6 @@ export default function HomeView({
         </button>
       </header>
 
-      {/* Operational data strip */}
       <div className="grid grid-cols-3 border-b border-stone-900/80 text-[10px] tracking-[0.25em]">
         <DataCell label="T+ DAYS" value={String(cleanDays).padStart(3, '0')} />
         <DataCell label="HELD" value={`${doneCount}/${ALL_DOMAINS.length}`} />
@@ -65,14 +89,46 @@ export default function HomeView({
         />
       </div>
 
-      {/* Section label */}
-      <div className="flex items-center justify-between px-5 pt-5 pb-2 text-[10px] tracking-[0.3em] text-stone-600">
+      {state.active && (
+        <button
+          onClick={onResumeActive}
+          className="w-full px-5 py-3 border-b border-stone-900/80 bg-stone-900/40 hover:bg-stone-900 transition flex items-center gap-3 text-left"
+        >
+          <Play size={14} className="text-amber-200 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="text-[9px] tracking-[0.3em] text-amber-200/80">IN PROGRESS</div>
+            <div className="text-stone-200 text-[12px] tracking-[0.1em] truncate">
+              Tap to resume procedure
+            </div>
+          </div>
+          <ChevronRight size={14} className="text-stone-500 shrink-0" />
+        </button>
+      )}
+
+      {nextDomain && nextProc && !state.active && (
+        <button
+          onClick={() => onStartProcedure(nextDomain, nextProc.id)}
+          className="w-full px-5 py-3 border-b border-stone-900/80 hover:bg-stone-900/40 transition flex items-center gap-3 text-left"
+        >
+          <div className="text-[9px] tracking-[0.3em] text-stone-600 shrink-0">NEXT</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-stone-200 text-[12px] tracking-[0.1em] truncate">
+              {nextDomain.label} · {nextProc.label}
+            </div>
+            <div className="text-[10px] tracking-[0.2em] text-stone-600">
+              {nextProc.estimate.toUpperCase()} · {nextProc.steps.length} STEPS
+            </div>
+          </div>
+          <Play size={14} className="text-stone-500 shrink-0" />
+        </button>
+      )}
+
+      <div className="flex items-center justify-between px-5 pt-4 pb-2 text-[10px] tracking-[0.3em] text-stone-600">
         <span>§01 — DAILY STATE</span>
         <span className="text-stone-700">TAP TO LOG</span>
       </div>
 
-      {/* Circle */}
-      <div className="flex-1 flex items-center justify-center px-4 py-4 min-h-[360px]">
+      <div className="flex-1 flex items-center justify-center px-4 py-2 min-h-[300px]">
         <CircleVisualization
           todayState={todayState}
           cleanDays={cleanDays}
@@ -84,7 +140,40 @@ export default function HomeView({
         />
       </div>
 
-      {/* Footer */}
+      <div className="px-5 pt-3 pb-4 border-t border-stone-900/80">
+        <div className="flex items-center justify-between mb-3 text-[10px] tracking-[0.3em] text-stone-600">
+          <span>§02 — 7-DAY RHYTHM</span>
+          <span className="text-stone-700">{days[0].slice(5)} → {days[6].slice(5)}</span>
+        </div>
+        <div className="space-y-1">
+          {stripDomains.map((d) => (
+            <div key={d.id} className="flex items-center gap-2">
+              <div className="text-[9px] tracking-[0.2em] text-stone-600 w-12 shrink-0">
+                {d.code}
+              </div>
+              <div className="flex-1 grid grid-cols-7 gap-1">
+                {days.map((dk) => {
+                  const held = heldOnDay(state.history, d.id, dk);
+                  const isToday = dk === days[6];
+                  return (
+                    <div
+                      key={dk}
+                      className={`h-3 rounded-sm border ${
+                        held
+                          ? 'bg-circle-core/70 border-circle-core'
+                          : isToday
+                          ? 'border-stone-700 bg-stone-900'
+                          : 'border-stone-800 bg-stone-950'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <footer className="grid grid-cols-2 border-t border-stone-900/80">
         <button
           onClick={onManual}

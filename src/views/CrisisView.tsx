@@ -1,9 +1,10 @@
-import { ChevronLeft, Phone } from 'lucide-react';
+import { ChevronLeft, Phone, Play } from 'lucide-react';
 import type { AppState } from '../lib/state';
 
 type Props = {
   state: AppState;
   onBack: () => void;
+  onUrgeProtocol: () => void;
 };
 
 const DRILLS = [
@@ -14,7 +15,7 @@ const DRILLS = [
   'You do not need to feel better. Do not use, this minute.',
 ];
 
-export default function CrisisView({ state, onBack }: Props) {
+export default function CrisisView({ state, onBack, onUrgeProtocol }: Props) {
   return (
     <div className="min-h-[100dvh] flex flex-col">
       <header className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-900/80">
@@ -36,6 +37,17 @@ export default function CrisisView({ state, onBack }: Props) {
             High-state event. Execute steps in order. Do not improvise.
           </p>
         </div>
+
+        <button
+          onClick={onUrgeProtocol}
+          className="w-full mb-8 p-5 min-h-[72px] rounded-sm border border-amber-200/60 bg-amber-200/10 hover:bg-amber-200/20 transition flex items-center gap-4"
+        >
+          <Play size={20} className="text-amber-200 shrink-0" />
+          <div className="flex-1 text-left">
+            <div className="text-[9px] tracking-[0.3em] text-amber-200/80 mb-1">RUN PROTOCOL</div>
+            <div className="text-stone-100 font-sans text-base">Urge Protocol · 10 min</div>
+          </div>
+        </button>
 
         <Section number="01" title="CONTACT">
           <div className="space-y-2">

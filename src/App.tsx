@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { storage } from './lib/storage';
 import { todayKey } from './lib/time';
-import type { AppState, DomainEntry } from './lib/state';
+import type { ActiveProc, AppState, DomainEntry } from './lib/state';
 import { defaultState } from './lib/state';
 import type { Domain } from './lib/domains';
+import { ALL_DOMAINS } from './lib/domains';
+import { PROCEDURES } from './lib/procedures';
 import HomeView from './views/HomeView';
 import DomainView from './views/DomainView';
 import SettingsView from './views/SettingsView';
 import CrisisView from './views/CrisisView';
 import ManualView from './views/ManualView';
+import ProcedureView from './views/ProcedureView';
 
 const STORAGE_KEY = 'state';
 
-type View = 'home' | 'domain' | 'settings' | 'crisis' | 'manual';
+type View = 'home' | 'domain' | 'settings' | 'crisis' | 'manual' | 'procedure';
 
 export default function App() {
   const [state, setState] = useState<AppState | null>(null);
@@ -63,10 +66,13 @@ export default function App() {
         ...state.history,
         [today]: { ...(state.history[today] || {}), [domainId]: payload },
       },
+      active: state.active?.procId
+        ? PROCEDURES.find((p) => p.id === state.active!.procId)?.domainId === domainId
+          ? undefined
+          : state.active
+        : undefined,
     };
     void save(next);
-    setView('home');
-    setActiveDomain(null);
   };
 
   const unmarkDomain = (domainId: string) => {
@@ -78,6 +84,47 @@ export default function App() {
       history: { ...state.history, [today]: day },
     };
     void save(next);
+  };
+
+  const startProcedure = (procId: string) => {
+    if (!state) return;
+    const proc = PROCEDURES.find((p) => p.id === procId);
+    if (!proc) return;
+    const domain = ALL_DOMAINS.find((d) => d.id === proc.domainId);
+    if (!domain) return;
+    const active: ActiveProc = { procId, startedAt: Date.now(), done: {} };
+    void save({ ...state, active });
+    setActiveDomain(domain);
+    setView('procedure');
+  };
+
+  const updateActive = (next: ActiveProc) => {
+    if (!state) return;
+    void save({ ...state, active: next });
+  };
+
+  const abandonActive = () => {
+    if (!state) return;
+    void save({ ...state, active: undefined });
+    setView('home');
+  };
+
+  const completeActive = (entry: DomainEntry) => {
+    if (!state?.active) return;
+    const proc = PROCEDURES.find((p) => p.id === state.active!.procId);
+    if (!proc) return;
+    markDomain(proc.domainId, entry);
+    setView('home');
+  };
+
+  const resumeActive = () => {
+    if (!state?.active) return;
+    const proc = PROCEDURES.find((p) => p.id === state.active!.procId);
+    if (!proc) return;
+    const domain = ALL_DOMAINS.find((d) => d.id === proc.domainId);
+    if (!domain) return;
+    setActiveDomain(domain);
+    setView('procedure');
   };
 
   const cleanDays = useMemo(() => {
@@ -111,6 +158,10 @@ export default function App() {
     );
   }
 
+  const activeProcDef = state.active
+    ? PROCEDURES.find((p) => p.id === state.active!.procId)
+    : undefined;
+
   return (
     <div
       className="min-h-[100dvh] bg-circle-bg text-stone-200 font-mono"
@@ -132,6 +183,8 @@ export default function App() {
             setActiveDomain(d);
             setView('domain');
           }}
+          onResumeActive={resumeActive}
+          onStartProcedure={(_d, procId) => startProcedure(procId)}
           onSettings={() => setView('settings')}
           onCrisis={() => setView('crisis')}
           onManual={() => setView('manual')}
@@ -142,18 +195,47 @@ export default function App() {
           domain={activeDomain}
           completed={todayState[activeDomain.id]}
           backlog={state.backlog}
-          onMark={(p) => markDomain(activeDomain.id, p)}
+          history={state.history}
+          active={
+            state.active &&
+            PROCEDURES.find((p) => p.id === state.active!.procId)?.domainId === activeDomain.id
+              ? state.active
+              : undefined
+          }
+          onMark={(p) => {
+            markDomain(activeDomain.id, p);
+            setView('home');
+          }}
           onUnmark={() => {
             unmarkDomain(activeDomain.id);
             setView('home');
           }}
+          onStartProcedure={(procId) => startProcedure(procId)}
+          onResumeProcedure={resumeActive}
+          onBack={() => setView('home')}
+        />
+      )}
+      {view === 'procedure' && state.active && activeProcDef && activeDomain && (
+        <ProcedureView
+          proc={activeProcDef}
+          domain={activeDomain}
+          active={state.active}
+          onUpdate={updateActive}
+          onComplete={completeActive}
+          onAbandon={abandonActive}
           onBack={() => setView('home')}
         />
       )}
       {view === 'settings' && (
         <SettingsView state={state} save={save} onBack={() => setView('home')} />
       )}
-      {view === 'crisis' && <CrisisView state={state} onBack={() => setView('home')} />}
+      {view === 'crisis' && (
+        <CrisisView
+          state={state}
+          onBack={() => setView('home')}
+          onUrgeProtocol={() => startProcedure('core.urge')}
+        />
+      )}
       {view === 'manual' && <ManualView onBack={() => setView('home')} />}
     </div>
   );

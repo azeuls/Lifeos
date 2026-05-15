@@ -14,12 +14,19 @@ export type Meeting = {
   name: string;
 };
 
+export type ActiveProc = {
+  procId: string;
+  startedAt: number;
+  done: Record<number, boolean>;
+};
+
 export type AppState = {
   cleanDate: string;
   history: Record<string, DayState>;
   backlog: string[];
   meetings: Meeting[];
   sponsor: string;
+  active?: ActiveProc;
 };
 
 export const defaultState = (): AppState => ({
