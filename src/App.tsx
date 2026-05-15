@@ -1,0 +1,160 @@
+import { useEffect, useMemo, useState } from 'react';
+import { storage } from './lib/storage';
+import { todayKey } from './lib/time';
+import type { AppState, DomainEntry } from './lib/state';
+import { defaultState } from './lib/state';
+import type { Domain } from './lib/domains';
+import HomeView from './views/HomeView';
+import DomainView from './views/DomainView';
+import SettingsView from './views/SettingsView';
+import CrisisView from './views/CrisisView';
+import ManualView from './views/ManualView';
+
+const STORAGE_KEY = 'state';
+
+type View = 'home' | 'domain' | 'settings' | 'crisis' | 'manual';
+
+export default function App() {
+  const [state, setState] = useState<AppState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<View>('home');
+  const [activeDomain, setActiveDomain] = useState<Domain | null>(null);
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const stored = await storage.get(STORAGE_KEY);
+        if (stored?.value) {
+          setState(JSON.parse(stored.value) as AppState);
+        } else {
+          setState(defaultState());
+        }
+      } catch {
+        setState(defaultState());
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const save = async (next: AppState) => {
+    setState(next);
+    try {
+      await storage.set(STORAGE_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const today = todayKey();
+  const todayState = state?.history?.[today] || {};
+
+  const markDomain = (domainId: string, payload: DomainEntry) => {
+    if (!state) return;
+    const next: AppState = {
+      ...state,
+      history: {
+        ...state.history,
+        [today]: { ...(state.history[today] || {}), [domainId]: payload },
+      },
+    };
+    void save(next);
+    setView('home');
+    setActiveDomain(null);
+  };
+
+  const unmarkDomain = (domainId: string) => {
+    if (!state) return;
+    const day = { ...(state.history[today] || {}) };
+    delete day[domainId];
+    const next: AppState = {
+      ...state,
+      history: { ...state.history, [today]: day },
+    };
+    void save(next);
+  };
+
+  const cleanDays = useMemo(() => {
+    if (!state) return 0;
+    return Math.max(0, Math.floor((Date.now() - new Date(state.cleanDate).getTime()) / 86400000));
+  }, [state]);
+
+  const nextMeeting = useMemo(() => {
+    if (!state?.meetings?.length) return null;
+    const dayMap: Record<string, number> = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
+    const n = new Date();
+    let best: { when: Date; meeting: AppState['meetings'][number] } | null = null;
+    state.meetings.forEach((m) => {
+      const t = new Date();
+      const [h, min] = m.time.split(':').map(Number);
+      const dd = (dayMap[m.day] - n.getDay() + 7) % 7;
+      t.setDate(n.getDate() + dd);
+      t.setHours(h, min, 0, 0);
+      if (t < n) t.setDate(t.getDate() + 7);
+      if (!best || t < best.when) best = { when: t, meeting: m };
+    });
+    return best;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, now]);
+
+  if (loading || !state) {
+    return (
+      <div className="min-h-[100dvh] flex items-center justify-center bg-circle-bg text-stone-500 font-mono text-[10px] tracking-[0.3em]">
+        LOADING SYSTEM
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="min-h-[100dvh] bg-circle-bg text-stone-200 font-mono"
+      style={{
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingLeft: 'env(safe-area-inset-left)',
+        paddingRight: 'env(safe-area-inset-right)',
+      }}
+    >
+      {view === 'home' && (
+        <HomeView
+          state={state}
+          todayState={todayState}
+          cleanDays={cleanDays}
+          nextMeeting={nextMeeting}
+          now={now}
+          onDomainTap={(d) => {
+            setActiveDomain(d);
+            setView('domain');
+          }}
+          onSettings={() => setView('settings')}
+          onCrisis={() => setView('crisis')}
+          onManual={() => setView('manual')}
+        />
+      )}
+      {view === 'domain' && activeDomain && (
+        <DomainView
+          domain={activeDomain}
+          completed={todayState[activeDomain.id]}
+          backlog={state.backlog}
+          onMark={(p) => markDomain(activeDomain.id, p)}
+          onUnmark={() => {
+            unmarkDomain(activeDomain.id);
+            setView('home');
+          }}
+          onBack={() => setView('home')}
+        />
+      )}
+      {view === 'settings' && (
+        <SettingsView state={state} save={save} onBack={() => setView('home')} />
+      )}
+      {view === 'crisis' && <CrisisView state={state} onBack={() => setView('home')} />}
+      {view === 'manual' && <ManualView onBack={() => setView('home')} />}
+    </div>
+  );
+}
